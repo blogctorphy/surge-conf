@@ -1,12 +1,12 @@
-# 部署到 GitHub Pages（blogctorphy 账号）
+# Deploying to GitHub Pages (blogctorphy account)
 
-前提：仓库 **Public**（免费账号 Pages 要求 Public；配置里不含任何节点密码）。
+Prerequisite: the repo is **Public** (free GitHub Pages requires Public; the configuration contains no node passwords).
 
-## 1. 创建仓库
+## 1. Create the repository
 
-GitHub → New repository → Owner: `blogctorphy` → Name: 例如 `surge-conf` → Public → 创建（不要初始化 README）。
+GitHub → New repository → Owner: `blogctorphy` → Name: e.g. `surge-conf` → Public → create (do not initialize with a README).
 
-## 2. 推本仓库
+## 2. Push this repo
 
 ```bash
 cd /path/to/this/repo
@@ -14,45 +14,42 @@ git remote add origin https://github.com/blogctorphy/surge-conf.git
 git push -u origin main
 ```
 
-如果提示需要认证：用 Personal Access Token 替代密码（Fine-grained，授权
-`Contents: Read and write` 给该仓库），或配置 SSH key。
+If authentication is required, use a Personal Access Token in place of your password (Fine-grained with `Contents: Read and write` for that repo) or configure an SSH key.
 
-## 3. 配置 Pages
+## 3. Configure Pages
 
-1. 仓库 → Settings → Pages → Build and deployment → Source: **GitHub Actions**。
+1. Repo → Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 2. Settings → Secrets and variables → Actions → Variables → New repository variable:
-   - `SITE_URL` = `https://blogctorphy.github.io/surge-conf`（**不含**结尾斜杠）
-3. Actions → `Build & Deploy` → Run workflow（或等下次 push）。
+   - `SITE_URL` = `https://blogctorphy.github.io/surge-conf` (**no** trailing slash)
+3. Actions → `Build & Deploy` → Run workflow (or wait for the next push).
 
-## 4. 确认
+## 4. Verify
 
-- Actions 两 job 都绿：`build`（build + validate）与 `deploy`。
-- 浏览器打开 `https://blogctorphy.github.io/surge-conf`，首行应为：
+- Both jobs in Actions are green: `build` (build + validate) and `deploy`.
+- Open `https://blogctorphy.github.io/surge-conf/surge.conf`; the first line should be:
   `#!MANAGED-CONFIG https://blogctorphy.github.io/surge-conf/surge.conf interval=21600 strict=true`
-- 打开 `.../ads.list`，应是纯域名列表（不是 404 / HTML 错误页）。
-- 校验 SHA256：`shasum -a 256 surge.conf` 与 `dist/SHA256SUMS` 比对（build.py 会写 manifest.txt）。
+- Open `.../reject-domainset.list`; it should be a plain domain list (not 404 and not an HTML error page).
+- Compare checksums: `shasum -a 256 surge.conf` against `dist/SHA256SUMS` (build.py also writes `manifest.txt`).
 
-## 5. 导入 Surge
+## 5. Import into Surge
 
-Surge → 配置 → 导入配置 → 从 URL → 粘贴 `.../surge.conf`。
-首次安装后约 6 小时自动更新；立即更新在配置页点"更新"。
+Surge → Configuration → Import configuration → From URL → paste `.../surge.conf`.
+After the first install it checks for updates about every 6 hours; update immediately from the configuration page.
 
-## 6. 节点（当前无）
+## 6. Nodes (currently none)
 
-配置里没有订阅组，全部直连。若要走代理：
+The configuration has no subscription groups, so everything is direct. To use a proxy:
 
-- 手动节点：在 `profile.template.conf` 的 `[Proxy]` 增加一行 `名称 = protocol, host, port, params`，
-  再把 `🇨🇳 回国线路` / `🌍 国际线路` 改成 `select, 名称, DIRECT`（或加智能组），推 main 后生效。
-- 订阅：在 `[Proxy Group]` 增加 `📥 订阅 = select, DIRECT, policy-path=<地址>, hidden=true`，
-  并在目标组里 `include-other-group="📥 订阅"`。
+- Manual nodes: add a line to `[Proxy]` in `profile.template.conf` (`name = protocol, host, port, params`), then change `🇨🇳 回国线路` / `🌍 国际线路` to `select, <node>, DIRECT` (or add a smart group), then push main.
+- Subscription: add a group such as `📥 sub = select, DIRECT, policy-path=<url>, hidden=true` and reference it from the target group with `include-other-group="📥 sub"`.
 
-## 7. 后续更新规则
+## 7. Updating rules
 
-编辑 `rules/` → 推 main → CI 重新编译发布。Surge 默认 24 小时后重下载规则；
-想更快：在模板对应 RULE-SET 行加 `update-interval=3600`，或手动更新配置。
+Edit `rules/remote/*` → push main → CI recompiles and republishes. Surge re-downloads rule sets after their update interval (default 24h);
+for faster updates add `update-interval=3600` to the relevant RULE-SET lines or update the configuration manually.
 
-## 注意
+## Notes
 
-- URL 一旦下发就不能改（用户名/仓库名/页面路径改了，旧安装会 404 并保持旧配置）。
-- 仓库公开 = 配置公开。`[Proxy]` 只能放节点说明，订阅地址请用你自己的私有入口或导入到 Surge 内部。
-- 提交前请确认不含任何密码/ token：`git grep -nE 'password|passwd|token|secret'`。
+- Never change the published URL (username/repo/page path): existing installs will get 404 and keep the old configuration.
+- The repo is public = the configuration is public. Keep passwords and subscription URLs out of `[Proxy]` and `policy-path`.
+- Before committing, check that no secrets are included: `git grep -nIE "password|passwd|token|secret"`.

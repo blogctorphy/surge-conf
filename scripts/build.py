@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""把 rules/ 里的列表编译成 dist/*.list，并用 profile.template.conf 生成 dist/surge.conf。
+"""Compile the lists in rules/ into dist/*.list and generate dist/surge.conf from profile.template.conf.
 
-用法:
+Usage:
   SITE_URL=https://USER.github.io/REPO python3 scripts/build.py
-  python3 scripts/build.py            # 不设 SITE_URL 则生成相对路径版本（本地预览）
+  python3 scripts/build.py            # without SITE_URL, produce relative paths (local preview)
 """
 import hashlib, os, pathlib, re, sys
 
@@ -12,9 +12,9 @@ RULES = ROOT / "rules"
 DIST = ROOT / "dist"
 TEMPLATE = ROOT / "profile.template.conf"
 
-# source -> (输出名, 类型)
-#   domains: 每行一个域名（可加前导 "." 表示含子域） -> 供 DOMAIN-SET 使用
-#   rules:   完整规则行 (TYPE,VALUE[,POLICY])        -> 供 RULE-SET 使用
+# source -> (output name, type)
+#   domains: one domain per line (leading "." includes subdomains) -> used by DOMAIN-SET
+#   rules:   full rule lines (TYPE,VALUE[,POLICY])   -> used by RULE-SET
 MANIFEST = [
     ("remote/reject-drop.conf",     "reject-drop.list",         "rules"),
     ("remote/reject-domainset.list", "reject-domainset.list",   "domainset-plain"),
@@ -43,10 +43,10 @@ def compile_domains(path: pathlib.Path) -> list[str]:
         if not line or line.startswith(("#", ";", "//")):
             continue
         if "," in line or "=" in line:
-            sys.exit(f"{path}:{lineno}: 域名列表行不应包含 , 或 = : {line!r}")
+            sys.exit(f"{path}:{lineno}: domain list lines must not contain , or = : {line!r}")
         d = line.lstrip(".")
         if not DOMAIN_RE.match(d):
-            sys.exit(f"{path}:{lineno}: 不是合法域名: {line!r}")
+            sys.exit(f"{path}:{lineno}: not a valid domain: {line!r}")
         key = d.lower()
         if key in seen:
             continue
@@ -56,17 +56,17 @@ def compile_domains(path: pathlib.Path) -> list[str]:
 
 
 def compile_domainset(path: pathlib.Path) -> list[str]:
-    """纯域名列表（Sukka domainset 格式） -> DOMAIN / DOMAIN-SUFFIX 规则行。"""
+    """Plain domain list (Sukka domainset format) -> DOMAIN / DOMAIN-SUFFIX rule lines."""
     out, seen = [], set()
     for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith(("#", ";", "//")):
             continue
         if "," in line or "=" in line:
-            sys.exit(f"{path}:{lineno}: 域名集合行不应包含 , 或 = : {line!r}")
+            sys.exit(f"{path}:{lineno}: domain set lines must not contain , or = : {line!r}")
         d = line.lstrip(".")
         if not DOMAIN_RE.match(d):
-            sys.exit(f"{path}:{lineno}: 不是合法域名: {line!r}")
+            sys.exit(f"{path}:{lineno}: not a valid domain: {line!r}")
         key = d.lower()
         if key in seen:
             continue
@@ -76,17 +76,17 @@ def compile_domainset(path: pathlib.Path) -> list[str]:
 
 
 def compile_domainset_plain(path: pathlib.Path) -> list[str]:
-    """纯域名列表，保持原样（供 DOMAIN-SET URL 使用；不加前缀、不加规则名）。"""
+    """Plain domain list, kept as-is (for DOMAIN-SET URLs; no prefixes, no rule names)."""
     out, seen = [], set()
     for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith(("#", ";", "//")):
             continue
         if "," in line or "=" in line:
-            sys.exit(f"{path}:{lineno}: 域名集合行不应包含 , 或 = : {line!r}")
+            sys.exit(f"{path}:{lineno}: domain set lines must not contain , or = : {line!r}")
         d = line.lstrip(".")
         if not DOMAIN_RE.match(d):
-            sys.exit(f"{path}:{lineno}: 不是合法域名: {line!r}")
+            sys.exit(f"{path}:{lineno}: not a valid domain: {line!r}")
         key = ("." + d.lower()) if line.startswith(".") else d.lower()
         if key in seen:
             continue
@@ -102,15 +102,15 @@ def compile_rules(path: pathlib.Path) -> list[str]:
         if not line or line.startswith(("#", ";", "//")):
             continue
         if line.startswith("FINAL"):
-            sys.exit(f"{path}:{lineno}: 规则集里不能含 FINAL")
+            sys.exit(f"{path}:{lineno}: rule sets must not contain FINAL")
         if line.count(",") < 1:
-            sys.exit(f"{path}:{lineno}: 规则行需为 TYPE,VALUE[,POLICY]: {line!r}")
+            sys.exit(f"{path}:{lineno}: rule lines must be TYPE,VALUE[,POLICY]: {line!r}")
         out.append(line)
     return out
 
 
 def template_policies() -> set[str]:
-    """从模板的 [Proxy Group] 段收集策略名（用于校验规则引用）。"""
+    """Collect policy names from the template's [Proxy Group] section (for reference checks)."""
     names, cur = set(), None
     for raw in TEMPLATE.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
@@ -129,14 +129,14 @@ def main():
     site = (os.environ.get("SITE_URL") or "").rstrip("/")
     base_url = site + "/" if site else ""
     if not site:
-        print("提示: 未设置 SITE_URL，生成相对路径版本（仅本地预览）", file=sys.stderr)
+        print("Note: SITE_URL not set; generating relative paths (local preview only)", file=sys.stderr)
 
     DIST.mkdir(exist_ok=True)
     built = {}
     for src, name, kind in MANIFEST:
         path = RULES / src
         if not path.exists():
-            sys.exit(f"缺少规则文件: {path}")
+            sys.exit(f"missing rule file: {path}")
         if kind == "domains":
             lines = compile_domains(path)
         elif kind == "domainset":
@@ -148,15 +148,15 @@ def main():
         body = "".join(l + "\n" for l in lines)
         (DIST / name).write_text(body, encoding="utf-8")
         built[name] = hashlib.sha256(body.encode()).hexdigest()[:16]
-        print(f"{src} -> dist/{name} ({len(lines)} 条, {kind})")
+        print(f"{src} -> dist/{name} ({len(lines)} entries, {kind})")
 
     tpl_text = TEMPLATE.read_text(encoding="utf-8")
     if "__RULES_BASE__" not in tpl_text:
-        sys.exit("模板缺少占位符 __RULES_BASE__")
+        sys.exit("template is missing the __RULES_BASE__ placeholder")
     if "#!MANAGED-CONFIG" in tpl_text:
-        sys.exit("模板不应含 #!MANAGED-CONFIG（由构建注入）")
+        sys.exit("template must not contain #!MANAGED-CONFIG (injected by the build)")
 
-    # 规则文件里引用的策略必须存在于模板的 [Proxy Group]
+    # Policies referenced by rule files must exist in the template's [Proxy Group]
     allowed = template_policies() | BUILTIN
     for src, name, kind in MANIFEST:
         if kind != "rules":
@@ -166,21 +166,21 @@ def main():
             if not line or line.startswith(("#", ";", "//")):
                 continue
             line = line.split(" #")[0].rstrip()
-            # 复合规则 (AND/OR/...) 不走策略位；尾部内容哈希注释也跳过
+            # Compound rules (AND/OR/...) do not use a policy slot; skip trailing hash comments too
             if line.startswith(("AND", "OR", "(")) or "$content-hash-v1$" in line:
                 continue
             parts = [p.strip() for p in line.split(",")]
-            # Surge 规则参数不占策略位：no-resolve / extended-matching / pre-matching
+            # Surge rule parameters do not occupy the policy slot: no-resolve / extended-matching / pre-matching
             policy = parts[2] if len(parts) >= 3 else ""
             if policy in {"no-resolve", "extended-matching", "pre-matching"} and len(parts) >= 3:
                 policy = parts[3] if len(parts) >= 4 else ""
             if policy and policy not in allowed and policy not in {"dns-failed"}:
-                sys.exit(f"{RULES / src}:{lineno}: 规则引用了模板中不存在的策略 {policy!r}")
+                sys.exit(f"{RULES / src}:{lineno}: rule references a policy that does not exist in the template: {policy!r}")
 
     profile = tpl_text.replace("__RULES_BASE__", base_url)
     if site:
         header = f"#!MANAGED-CONFIG {site}/surge.conf interval=21600 strict=true\n"
-        profile = header + "# 由 CI 生成：profile.template.conf + rules/*\n" + profile
+        profile = header + "# Generated by CI: profile.template.conf + rules/*\n" + profile
     (DIST / "surge.conf").write_text(profile, encoding="utf-8")
 
     lines = ["# rules build manifest", ""]
@@ -188,11 +188,11 @@ def main():
         lines.append(f"{src}\t{name}\t{kind}\t{built[name]}")
     (DIST / "manifest.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # 入口页
+    # Entry page
     def esc(s: str) -> str:
         return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
-    kind_label = {"domains": "域名", "domainset-plain": "域名集合", "rules": "规则"}
+    kind_label = {"domains": "Domain", "domainset-plain": "Domain set", "rules": "Rules"}
     rows = []
     for src, name, kind in MANIFEST:
         size = (DIST / name).stat().st_size
@@ -218,7 +218,7 @@ def main():
     page = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Surge 海外用户配置</title>
+<title>Surge Overseas Configuration</title>
 <style>
  :root{{color-scheme:light dark}}
  body{{font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -237,36 +237,36 @@ def main():
  .note{{background:rgba(214,158,46,.14);border:1px solid rgba(214,158,46,.5);border-radius:8px;padding:10px 12px;font-size:14px}}
  .muted{{color:#6b7280;font-size:13px}}
 </style></head><body>
-<h1>Surge 海外用户配置</h1>
-<p class="sub">默认直连 · 广告/追踪拦截与分流由本站规则集提供 · 无节点订阅</p>
+<h1>Surge Overseas Configuration</h1>
+<p class="sub">Default direct · ads/tracking blocking and routing by this site's rule sets · no subscription nodes</p>
 
-<a class="btn" href="{esc(managed_url)}">导入配置（自动更新，推荐）</a>
-<p class="muted">无单独的手动导入版本：配置本身含 <code>#!MANAGED-CONFIG</code> 头；若需要无头版本，删除首行后再导入。</p>
+<a class="btn" href="{esc(managed_url)}">Import configuration (auto-update, recommended)</a>
+<p class="muted">There is no separate manual-import artifact: the configuration itself contains a <code>#!MANAGED-CONFIG</code> header; if you need a headerless version, delete the first line before importing.</p>
 
-<h2>导入</h2>
+<h2>Import</h2>
 <ol>
-<li>Surge → 配置 → 导入配置 → 从 URL，粘贴上方 <code>surge.conf</code> 地址。</li>
-<li>首次安装后约 6 小时自动检查更新（<code>strict=true</code>，失败保留旧配置）。</li>
-<li>想立刻更新：配置页 → 该配置 → 更新，或重启 App。</li>
-<li>规则集更新后，Surge 按规则集更新间隔重新下载；必要时更新配置或重启 App。</li>
+<li>Surge → Configuration → Import configuration → From URL, paste the <code>surge.conf</code> URL above.</li>
+<li>After the first install it checks for updates about every 6 hours (<code>strict=true</code>, keeps the old configuration on failure).</li>
+<li>To update immediately: configuration page → this configuration → Update, or restart the app.</li>
+<li>After rule sets change, Surge re-downloads them on their update interval; update the configuration or restart the app if needed.</li>
 </ol>
 
-<h2>规则集（{len(MANIFEST)} 个，均由 CI 构建）</h2>
+<h2>Rule sets ({len(MANIFEST)}, all built by CI)</h2>
 <table>
-<thead><tr><th>类型</th><th>文件</th><th>来源</th><th>大小</th><th>SHA256（前 12）</th></tr></thead>
+<thead><tr><th>Type</th><th>File</th><th>Source</th><th>Size</th><th>SHA256 (first 12)</th></tr></thead>
 <tbody>
 {''.join(rows)}
 </tbody>
 </table>
-<p class="muted">许可与第三方来源见 <a href="{esc(notice_url)}">NOTICE.md</a>。
-配置本身：<a href="{esc(managed_url)}">surge.conf</a> · <a href="{esc(sums_url)}">SHA256SUMS</a></p>
+<p class="muted">Licenses and third-party sources: <a href="{esc(notice_url)}">NOTICE.md</a>. 
+<a href="{esc(managed_url)}">surge.conf</a> · <a href="{esc(sums_url)}">SHA256SUMS</a></p>
 
-<div class="note">当前没有节点订阅或手动节点：所有流量走 DIRECT。要走代理，修改
-<code>profile.template.conf</code> 中 <code>[Proxy]</code> 与组成员后推 main，CI 会重新构建。</div>
+<div class="note">No subscription or manual nodes right now: all traffic goes to DIRECT. To use a proxy, change
+<code>[Proxy]</code> and the group members in <code>profile.template.conf</code>, then push main; CI rebuilds.</div>
 
 <p class="muted" style="margin-top:32px">
 Managed: <span class="mono">{esc(managed_url)}</span><br>
-生成时间：CI build · 配置模板：<code>profile.template.conf</code>
+Generated by CI build · template: <code>profile.template.conf</code>
 </p>
 </body></html>
 """
@@ -277,7 +277,7 @@ Managed: <span class="mono">{esc(managed_url)}</span><br>
         for n in ["surge.conf"] + [name for _, name, _ in MANIFEST] + ["index.html"]
     )
     (DIST / "SHA256SUMS").write_text(sums, encoding="utf-8")
-    # 许可/来源说明也发布到 Pages
+    # Also publish the license/source notice to Pages
     notice = ROOT / "NOTICE.md"
     if notice.exists():
         (DIST / "NOTICE.md").write_text(notice.read_text(encoding="utf-8"), encoding="utf-8")
@@ -285,7 +285,7 @@ Managed: <span class="mono">{esc(managed_url)}</span><br>
     refs = set(re.findall(r"RULE-SET,(https?://[^,\s]+)", profile))
     for url in sorted(refs):
         if url.rstrip("/").split("/")[-1] not in built:
-            sys.exit(f"profile 引用了未生成的规则集: {url}")
+            sys.exit(f"profile references a rule set that was not generated: {url}")
     print(f"built: dist/surge.conf ({len(profile)} bytes), {len(built)} rule files")
 
 

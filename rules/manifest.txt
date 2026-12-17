@@ -1,6 +1,0 @@
-# 规则集清单：CI 生成 dist/ 时读取
-#  type: domains -> DOMAIN-SET（纯域名） / rules -> RULE-SET（含完整规则）
-domains/ads.txt -> ads.list,domains
-domains/streaming.txt -> streaming.list,domains
-domains/ai.txt -> ai.list,domains
-rules/china-media.conf -> china-media.list,rules

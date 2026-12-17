@@ -96,6 +96,30 @@ def main():
         lines.append(f"{src}\t{name}\t{kind}\t{built[name]}")
     (DIST / "manifest.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # 校验：规则文件里引用的策略必须存在于配置模板
+    tpl_policies = set(re.findall(r"^[^=#
+][^=]*= .*?", TEMPLATE.read_text(encoding="utf-8"), re.M))
+    tpl_names = set()
+    for line in TEMPLATE.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s or s.startswith(("#", ";", "//")) or "=" not in s:
+            continue
+        if s.startswith("["):
+            continue
+        # 只处理 [Proxy Group] 段内的策略名
+        tpl_names.add(s.split("=", 1)[0].strip())
+    for src, name, kind in MANIFEST:
+        if kind != "rules":
+            continue
+        for line in (RULES / src).read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if not s or s.startswith(("#", ";", "//")):
+                continue
+            parts = [p.strip() for p in s.split(",")]
+            if len(parts) >= 3 and parts[2] not in tpl_names and parts[2] not in (
+                    "DIRECT", "REJECT", "REJECT-DROP", "REJECT-NO-DROP", "REJECT-TINYGIF"):
+                sys.exit(f"{src}: 规则引用了模板中不存在的策略 {parts[2]!r}")
+
     refs = set(re.findall(r"RULE-SET,(https?://[^,\s]+)", profile))
     for url in sorted(refs):
         name = url.rstrip("/").split("/")[-1]

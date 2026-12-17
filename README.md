@@ -17,9 +17,9 @@ dist/                         # 由 CI 生成，提交后发布到 Pages
 1. 新建 GitHub 仓库（Public；GitHub Pages 需要 Public，或 Pro 的 Private Pages）。
 2. 把本仓库文件推上去。
 3. 仓库 → Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。
-3. 仓库 → Settings → Secrets and variables → Actions → Variables 新增 `SITE_URL` = 你的 Pages 地址（如 `https://USER.github.io/REPO`），否则 Build 会直接失败。
-4. 打开 Actions 里最新一次 `Build & Deploy` 跑完。
-5. 得到地址：`https://<user>.github.io/<repo>/surge.conf`
+4. 仓库 → Settings → Secrets and variables → Actions → Variables 新增 `SITE_URL` = 你的 Pages 地址（如 `https://USER.github.io/REPO`），否则 Build 会直接失败。
+5. 打开 Actions 里最新一次 `Build & Deploy` 跑完。
+6. 得到地址：`https://<user>.github.io/<repo>/surge.conf`
 
 ## 关于 dist/
 

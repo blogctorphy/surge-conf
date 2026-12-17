@@ -24,10 +24,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Validate profile
-        run: python scripts/validate.py src/surge.conf
-
-      - name: Build dist
+      - name: Build dist (rules + profile)
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
@@ -36,6 +33,9 @@ jobs:
             exit 1
           fi
           python scripts/build.py
+
+      - name: Validate generated profile
+        run: python scripts/validate.py dist/surge.conf
 
       - uses: actions/upload-pages-artifact@v3
         with:

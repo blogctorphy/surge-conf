@@ -1,49 +1,55 @@
-# Surge 海外用户配置（GitHub 托管）
+# Surge 海外用户配置（自建远程规则集 · GitHub Pages）
 
-一个 Surge 配置的发布仓库：用 GitHub Pages 托管，用 `#!MANAGED-CONFIG` 让 Surge 自动更新。
+一个 Surge 配置 + 一套**自己维护**的远程规则集：规则写在 `rules/`，CI 编译成 `.list` 并发布到 Pages，
+配置里只写稳定 URL，更新规则不需要改配置。
 
-## 仓库结构
+## 目录
 
 ```
-.github/workflows/build.yml   # 校验 + 生成 dist
-scripts/build.py              # 生成 dist/surge.conf、index.html、SHA256
-scripts/validate.py           # 静态校验（无需 Surge 即可跑）
-src/surge.conf                # 唯一的源文件（改这个，别动 dist/）
-dist/                         # 由 CI 生成，提交后发布到 Pages
+rules/domains/*.txt        你的域名列表（一行一个域名，可加前导 "." 表示含子域）
+rules/rules/*.conf         完整规则（TYPE,VALUE[,POLICY]），可能含 IP/UA/进程等
+rules/manifest.txt         （可选）文档清单；构建以 build.py 内的 MANIFEST 为准
+profile.template.conf      配置模板（__RULES_BASE__ 占位符由构建替换）
+scripts/build.py           编译 rules -> dist/*.list，生成 dist/surge.conf + manifest.txt
+scripts/validate.py        校验生成的配置（区段、策略组引用、FINAL、规则集存在性）
+.github/workflows/build.yml  push 到 main：构建 + 校验 + Pages 发布
+dist/                      构建产物（已提交，CI 跑通前可用）
 ```
 
-## 首次部署（10 分钟）
+## 首次部署
 
-1. 新建 GitHub 仓库（Public；GitHub Pages 需要 Public，或 Pro 的 Private Pages）。
-2. 把本仓库文件推上去。
-3. 仓库 → Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。
-4. 仓库 → Settings → Secrets and variables → Actions → Variables 新增 `SITE_URL` = 你的 Pages 地址（如 `https://USER.github.io/REPO`），否则 Build 会直接失败。
-5. 打开 Actions 里最新一次 `Build & Deploy` 跑完。
-6. 得到地址：`https://<user>.github.io/<repo>/surge.conf`
+1. 新建 Public 仓库，推上去。
+2. Settings → Pages → Source 选 **GitHub Actions**。
+3. Settings → Secrets and variables → Actions → Variables 新增 `SITE_URL` =
+   你的 Pages 地址（如 `https://USER.github.io/REPO`，不含结尾斜杠）。没有它 Build 会失败。
+4. Actions 跑 `Build & Deploy` 成功后，地址是 `https://USER.github.io/REPO/surge.conf`。
 
-## 关于 dist/
+## 导入 / 更新
 
-`dist/` 已提交，Actions 跑通前地址即可用。改 `src/surge.conf` 后推 main，CI 会把新内容产出为 artifact 发布；
-想让仓库里的 `dist/` 也始终与源一致，可在 workflow 最后加一步 commit 并 push（需 `contents: write`），
-或者干脆不查看 `dist/`，以 CI 构建结果为准。
+- 导入：Surge → 配置 → 从 URL 导入 `.../surge.conf`（含 `#!MANAGED-CONFIG`，约 6 小时自动更新）。
+- 更新规则：改 `rules/` 里文件 → 推 main → CI 重新编译发布。Surge 按 RULE-SET 的更新间隔（默认 24 小时）
+  重新下载；想立刻生效，更新配置或重启 App。
+- 想更快拿到新规则：把模板里对应 RULE-SET 行的 `update-interval` 改小（如 3600），或手动更新。
 
-## 导入（iOS / Mac）
+## 写规则的注意事项
 
-1. Surge → 配置 → 从 URL/文件导入，粘贴 `.../surge.conf` 的地址（或在 Safari 打开该地址后"导入配置"）。
-2. 首次安装后每 `interval` 秒检查一次更新；`strict=true` 表示更新失败时保持旧配置。
-3. 想立刻更新：Surge 配置页 → 配置 → 更新（或重启 App 让它重新拉取）。
+- 域名列表（`rules/domains/*.txt`）：编译后作为 `DOMAIN-SET` 使用，纯域名，无需 DNS 解析；
+  配置中通常加 `extended-matching`（也匹配 TLS SNI / Host）。用 `DOMAIN-SET` 适合海量纯域名。
+- 规则列表（`rules/rules/*.conf`）：原样输出作为 `RULE-SET`，可含 `IP-CIDR`、`USER-AGENT`、
+  `PROCESS-NAME`（Mac）等；含 IP 规则时**不要**加 `no-resolve`，否则这些规则对域名请求不会生效。
+- 规则集里不能出现 `FINAL`（构建会报错）。
+- 域名列表行不允许逗号/等号；构建会校验域名格式并去重（保留顺序）。
+- 策略名必须与 `profile.template.conf` 中的 `[Proxy Group]` 完全一致（含 emoji/空格），
+  改策略名要同步改模板和规则行。
 
-手动导入（不走自动更新）：用 `dist/manual.conf`（同内容、无 MANAGED-CONFIG 头）。
+## 安全
 
-## 更新
+- 仓库公开 → 配置里不要放节点密码；订阅地址同理。节点用你自己的订阅服务或私有化部署。
+- `dist/` 是构建产物，CI 会覆盖；本地 `SITE_URL=... python3 scripts/build.py` 可预览。
 
-改 `src/surge.conf` → 推 main → Actions 自动重新生成并发布。
-不需要在 App 里任何操作；下次更新检查时会拉取新版本。
+## 本地预览 / 校验
 
-## 注意
-
-- **仓库是公开的**：配置里不放任何节点密码/订阅；节点订阅地址写在 `[Proxy]` 或 `[Proxy Group]` 里会被公开。
-  想保密 → 自己建一个只含 `src/` 的私仓 + 自己托管（见下），或把订阅地址放到 Surge 里手动导入，配置里不写。
-- GitHub Pages 的 URL 必须稳定（不能换仓库名/用户名），否则 MANAGED-CONFIG 指向 404。
-- 每个请求都会命中 GitHub 的 CDN，别设极短的 `interval`（建议 ≥ 3600）。
-- 只适合 Surge（配置语法是 Surge 专属）。其他客户端请用各自格式。
+```bash
+SITE_URL=https://USER.github.io/REPO python3 scripts/build.py
+python scripts/validate.py dist/surge.conf
+```

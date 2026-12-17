@@ -1,0 +1,9 @@
+# 广告 / 追踪 / 挖矿（域名列表，格式：一行一个域名）
+#  以 "." 开头 = 该域名及其子域；不加前缀 = 精确匹配
+#  示例仅供起步，删除/替换为你自己维护的列表
+doubleclick.net
+.google.com.co
+.googledoubleclick.net
+adservice.google.com
+googlesyndication.com
+doubleclick.net

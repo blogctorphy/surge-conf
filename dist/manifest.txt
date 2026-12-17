@@ -1,0 +1,7 @@
+# rules build manifest
+
+domains/ads.txt	ads.list	domains	808beb8c31694b5d
+domains/tracking.txt	tracking.list	domains	479e01f87a66ddad
+domains/streaming.txt	streaming.list	domains	97fec0b6c9307376
+domains/ai.txt	ai.list	domains	8279e83670e2cbbc
+rules/china-media.conf	china-media.list	rules	6b12d657e21ba60c

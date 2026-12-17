@@ -277,6 +277,10 @@ Managed: <span class="mono">{esc(managed_url)}</span><br>
         for n in ["surge.conf"] + [name for _, name, _ in MANIFEST] + ["index.html"]
     )
     (DIST / "SHA256SUMS").write_text(sums, encoding="utf-8")
+    # 许可/来源说明也发布到 Pages
+    notice = ROOT / "NOTICE.md"
+    if notice.exists():
+        (DIST / "NOTICE.md").write_text(notice.read_text(encoding="utf-8"), encoding="utf-8")
 
     refs = set(re.findall(r"RULE-SET,(https?://[^,\s]+)", profile))
     for url in sorted(refs):

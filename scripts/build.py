@@ -16,11 +16,22 @@ TEMPLATE = ROOT / "profile.template.conf"
 #   domains: 每行一个域名（可加前导 "." 表示含子域） -> 供 DOMAIN-SET 使用
 #   rules:   完整规则行 (TYPE,VALUE[,POLICY])        -> 供 RULE-SET 使用
 MANIFEST = [
-    ("domains/ads.txt",         "ads.list",         "domains"),
-    ("domains/tracking.txt",    "tracking.list",    "domains"),
-    ("domains/streaming.txt",   "streaming.list",   "domains"),
-    ("domains/ai.txt",          "ai.list",          "domains"),
-    ("rules/china-media.conf",  "china-media.list", "rules"),
+    ("domains/ads.txt",              "ads.list",                  "domains"),
+    ("domains/tracking.txt",         "tracking.list",             "domains"),
+    ("domains/streaming.txt",        "streaming.list",            "domains"),
+    ("domains/ai.txt",               "ai.list",                   "domains"),
+    ("rules/china-media.conf",       "china-media.list",          "rules"),
+    ("remote/remote-reject-drop.conf",    "remote-reject-drop.list",    "rules"),
+    ("remote/remote-reject-domainset.list", "remote-reject-domainset.list", "domainset-plain"),
+    ("remote/remote-reject.conf",          "remote-reject.list",         "rules"),
+    ("remote/remote-reject-no-drop.conf",  "remote-reject-no-drop.list", "rules"),
+    ("remote/remote-ai.conf",              "remote-ai.list",             "rules"),
+    ("remote/remote-stream.conf",           "remote-stream.list",         "rules"),
+    ("remote/remote-domestic.conf",         "remote-domestic.list",       "rules"),
+    ("remote/remote-ip-reject.conf",        "remote-ip-reject.list",      "rules"),
+    ("remote/remote-ip-stream.conf",        "remote-ip-stream.list",      "rules"),
+    ("remote/remote-ip-china.conf",         "remote-ip-china.list",       "rules"),
+    ("remote/remote-china-media.list",      "remote-china-media.list",    "rules"),
 ]
 
 DOMAIN_RE = re.compile(
@@ -46,6 +57,46 @@ def compile_domains(path: pathlib.Path) -> list[str]:
             continue
         seen.add(key)
         out.append("." + d if line.startswith(".") else d)
+    return out
+
+
+def compile_domainset(path: pathlib.Path) -> list[str]:
+    """纯域名列表（Sukka domainset 格式） -> DOMAIN / DOMAIN-SUFFIX 规则行。"""
+    out, seen = [], set()
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith(("#", ";", "//")):
+            continue
+        if "," in line or "=" in line:
+            sys.exit(f"{path}:{lineno}: 域名集合行不应包含 , 或 = : {line!r}")
+        d = line.lstrip(".")
+        if not DOMAIN_RE.match(d):
+            sys.exit(f"{path}:{lineno}: 不是合法域名: {line!r}")
+        key = d.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(("DOMAIN-SUFFIX," if line.startswith(".") else "DOMAIN,") + d)
+    return out
+
+
+def compile_domainset_plain(path: pathlib.Path) -> list[str]:
+    """纯域名列表，保持原样（供 DOMAIN-SET URL 使用；不加前缀、不加规则名）。"""
+    out, seen = [], set()
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith(("#", ";", "//")):
+            continue
+        if "," in line or "=" in line:
+            sys.exit(f"{path}:{lineno}: 域名集合行不应包含 , 或 = : {line!r}")
+        d = line.lstrip(".")
+        if not DOMAIN_RE.match(d):
+            sys.exit(f"{path}:{lineno}: 不是合法域名: {line!r}")
+        key = ("." + d.lower()) if line.startswith(".") else d.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(line)
     return out
 
 
@@ -91,7 +142,14 @@ def main():
         path = RULES / src
         if not path.exists():
             sys.exit(f"缺少规则文件: {path}")
-        lines = compile_domains(path) if kind == "domains" else compile_rules(path)
+        if kind == "domains":
+            lines = compile_domains(path)
+        elif kind == "domainset":
+            lines = compile_domainset(path)
+        elif kind == "domainset-plain":
+            lines = compile_domainset_plain(path)
+        else:
+            lines = compile_rules(path)
         body = "".join(l + "\n" for l in lines)
         (DIST / name).write_text(body, encoding="utf-8")
         built[name] = hashlib.sha256(body.encode()).hexdigest()[:16]
@@ -112,9 +170,17 @@ def main():
             line = raw.strip()
             if not line or line.startswith(("#", ";", "//")):
                 continue
+            line = line.split(" #")[0].rstrip()
+            # 复合规则 (AND/OR/...) 不走策略位；尾部内容哈希注释也跳过
+            if line.startswith(("AND", "OR", "(")) or "$content-hash-v1$" in line:
+                continue
             parts = [p.strip() for p in line.split(",")]
-            if len(parts) >= 3 and parts[2] not in allowed:
-                sys.exit(f"{RULES / src}:{lineno}: 规则引用了模板中不存在的策略 {parts[2]!r}")
+            # Surge 规则参数不占策略位：no-resolve / extended-matching / pre-matching
+            policy = parts[2] if len(parts) >= 3 else ""
+            if policy in {"no-resolve", "extended-matching", "pre-matching"} and len(parts) >= 3:
+                policy = parts[3] if len(parts) >= 4 else ""
+            if policy and policy not in allowed and policy not in {"dns-failed"}:
+                sys.exit(f"{RULES / src}:{lineno}: 规则引用了模板中不存在的策略 {policy!r}")
 
     profile = tpl_text.replace("__RULES_BASE__", base_url)
     if site:

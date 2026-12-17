@@ -11,6 +11,7 @@
 ```
 rules/domains/*.txt        你的域名列表（一行一个域名，可加前导 "." 表示含子域）
 rules/rules/*.conf         完整规则（TYPE,VALUE[,POLICY]），可能含 IP/UA/进程等
+rules/remote/*             第三方规则集镜像（Sukka / blackmatrix7），见 NOTICE.md 与许可
 profile.template.conf      配置模板（__RULES_BASE__ 占位符由构建替换）
 scripts/build.py           编译 rules -> dist/*.list，生成 dist/surge.conf + manifest.txt
 scripts/validate.py        校验生成的配置（区段、策略组引用、FINAL、规则集存在性）
@@ -32,6 +33,13 @@ dist/                      构建产物（已提交，CI 跑通前可用）
 - 更新规则：改 `rules/` 里文件 → 推 main → CI 重新编译发布。Surge 按 RULE-SET 的更新间隔（默认 24 小时）
   重新下载；想立刻生效，更新配置或重启 App。
 - 想更快拿到新规则：把模板里对应 RULE-SET 行的 `update-interval` 改小（如 3600），或手动更新。
+
+## 内嵌第三方规则（不再远程拉取）
+
+`rules/remote/` 里是 Sukka's Ruleset 与 blackmatrix7 ChinaMedia 的镜像，CI 编译后由本站服务，
+配置不再指向 ruleset.skk.moe / raw.githubusercontent.com。许可与来源见 `NOTICE.md`。
+其中 `remote-reject-domainset.list` 约 3.3 MB（纯域名，供 DOMAIN-SET），是整个规则集的主要体积；
+如果你想减小体积，可删掉对应的 RULE-SET 行或替换为更小的自建列表。
 
 ## 写规则的注意事项
 

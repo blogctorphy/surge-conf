@@ -5,3 +5,14 @@ domains/tracking.txt	tracking.list	domains	479e01f87a66ddad
 domains/streaming.txt	streaming.list	domains	97fec0b6c9307376
 domains/ai.txt	ai.list	domains	8279e83670e2cbbc
 rules/china-media.conf	china-media.list	rules	6b12d657e21ba60c
+remote/remote-reject-drop.conf	remote-reject-drop.list	rules	27cb672829f445f5
+remote/remote-reject-domainset.list	remote-reject-domainset.list	domainset-plain	5abe55322f3b29ba
+remote/remote-reject.conf	remote-reject.list	rules	5369d4012176b160
+remote/remote-reject-no-drop.conf	remote-reject-no-drop.list	rules	33bf84470673ef04
+remote/remote-ai.conf	remote-ai.list	rules	ee9112001df47164
+remote/remote-stream.conf	remote-stream.list	rules	00e36c45c7ec0059
+remote/remote-domestic.conf	remote-domestic.list	rules	1620e39182811427
+remote/remote-ip-reject.conf	remote-ip-reject.list	rules	9a6f1463a0c6a417
+remote/remote-ip-stream.conf	remote-ip-stream.list	rules	280de3de9b99febd
+remote/remote-ip-china.conf	remote-ip-china.list	rules	1dd1bd68ffb3e478
+remote/remote-china-media.list	remote-china-media.list	rules	503c73aba814d67a

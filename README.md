@@ -17,8 +17,15 @@ dist/                         # 由 CI 生成，提交后发布到 Pages
 1. 新建 GitHub 仓库（Public；GitHub Pages 需要 Public，或 Pro 的 Private Pages）。
 2. 把本仓库文件推上去。
 3. 仓库 → Settings → Pages → Build and deployment → Source 选 **GitHub Actions**。
+3. 仓库 → Settings → Secrets and variables → Actions → Variables 新增 `SITE_URL` = 你的 Pages 地址（如 `https://USER.github.io/REPO`），否则 Build 会直接失败。
 4. 打开 Actions 里最新一次 `Build & Deploy` 跑完。
 5. 得到地址：`https://<user>.github.io/<repo>/surge.conf`
+
+## 关于 dist/
+
+`dist/` 已提交，Actions 跑通前地址即可用。改 `src/surge.conf` 后推 main，CI 会把新内容产出为 artifact 发布；
+想让仓库里的 `dist/` 也始终与源一致，可在 workflow 最后加一步 commit 并 push（需 `contents: write`），
+或者干脆不查看 `dist/`，以 CI 构建结果为准。
 
 ## 导入（iOS / Mac）
 

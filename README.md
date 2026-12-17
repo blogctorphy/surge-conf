@@ -26,6 +26,11 @@ dist/                      构建产物（已提交，CI 跑通前可用）
    你的 Pages 地址（如 `https://USER.github.io/REPO`，不含结尾斜杠）。没有它 Build 会失败。
 4. Actions 跑 `Build & Deploy` 成功后，地址是 `https://USER.github.io/REPO/surge.conf`。
 
+## 入口页
+
+Pages 根目录 `index.html` 由 CI 生成（`scripts/build.py`），包含导入链接、11 个规则表的大小与 SHA256 前缀、
+以及 `NOTICE.md` / `SHA256SUMS` 链接。无需手动编辑。
+
 ## 导入 / 更新
 
 - 导入：Surge → 配置 → 从 URL 导入 `.../surge.conf`（含 `#!MANAGED-CONFIG`，约 6 小时自动更新）。

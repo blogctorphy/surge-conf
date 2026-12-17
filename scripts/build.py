@@ -188,6 +188,96 @@ def main():
         lines.append(f"{src}\t{name}\t{kind}\t{built[name]}")
     (DIST / "manifest.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # 入口页
+    def esc(s: str) -> str:
+        return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+    kind_label = {"domains": "域名", "domainset-plain": "域名集合", "rules": "规则"}
+    rows = []
+    for src, name, kind in MANIFEST:
+        size = (DIST / name).stat().st_size
+        label = kind_label.get(kind, kind)
+        rows.append(
+            "<tr>"
+            + f"<td>{esc(label)}</td>"
+            + f"<td><code>{esc(name)}</code></td>"
+            + f"<td>{esc(src)}</td>"
+            + f'<td class="n">{size:,} B</td>'
+            + f'<td class="n">{built[name][:12]}</td>'
+            + "</tr>"
+        )
+    managed_url = f"{site}/surge.conf" if site else "/surge.conf"
+    if site:
+        manual_url = site + "/manual.conf"
+        notice_url = site + "/NOTICE.md"
+        sums_url = site + "/SHA256SUMS"
+    else:
+        manual_url = "/manual.conf"
+        notice_url = "/NOTICE.md"
+        sums_url = "/SHA256SUMS"
+    page = f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surge 海外用户配置</title>
+<style>
+ :root{{color-scheme:light dark}}
+ body{{font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+      max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.6}}
+ h1{{font-size:22px;margin:0 0 4px}} h2{{font-size:17px;margin:32px 0 10px}}
+ p.sub{{color:#6b7280;margin:0 0 24px}}
+ a.btn{{display:block;padding:14px 16px;border-radius:10px;background:#0969da;color:#fff;
+      text-decoration:none;font-weight:600;margin:10px 0}}
+ a.btn.secondary{{background:#eaeef2;color:#1f2328}}
+ code,.mono{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}}
+ .url{{word-break:break-all;font-size:13px}}
+ table{{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}}
+ th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(128,128,128,.25);vertical-align:top}}
+ th{{position:sticky;top:0;background:inherit}}
+ td.n,th:nth-child(-n+2){{white-space:nowrap}}
+ .note{{background:rgba(214,158,46,.14);border:1px solid rgba(214,158,46,.5);border-radius:8px;padding:10px 12px;font-size:14px}}
+ .muted{{color:#6b7280;font-size:13px}}
+</style></head><body>
+<h1>Surge 海外用户配置</h1>
+<p class="sub">默认直连 · 广告/追踪拦截与分流由本站规则集提供 · 无节点订阅</p>
+
+<a class="btn" href="{esc(managed_url)}">导入配置（自动更新，推荐）</a>
+<p class="muted">无单独的手动导入版本：配置本身含 <code>#!MANAGED-CONFIG</code> 头；若需要无头版本，删除首行后再导入。</p>
+
+<h2>导入</h2>
+<ol>
+<li>Surge → 配置 → 导入配置 → 从 URL，粘贴上方 <code>surge.conf</code> 地址。</li>
+<li>首次安装后约 6 小时自动检查更新（<code>strict=true</code>，失败保留旧配置）。</li>
+<li>想立刻更新：配置页 → 该配置 → 更新，或重启 App。</li>
+<li>规则集更新后，Surge 按规则集更新间隔重新下载；必要时更新配置或重启 App。</li>
+</ol>
+
+<h2>规则集（{len(MANIFEST)} 个，均由 CI 构建）</h2>
+<table>
+<thead><tr><th>类型</th><th>文件</th><th>来源</th><th>大小</th><th>SHA256（前 12）</th></tr></thead>
+<tbody>
+{''.join(rows)}
+</tbody>
+</table>
+<p class="muted">许可与第三方来源见 <a href="{esc(notice_url)}">NOTICE.md</a>。
+配置本身：<a href="{esc(managed_url)}">surge.conf</a> · <a href="{esc(sums_url)}">SHA256SUMS</a></p>
+
+<div class="note">当前没有节点订阅或手动节点：所有流量走 DIRECT。要走代理，修改
+<code>profile.template.conf</code> 中 <code>[Proxy]</code> 与组成员后推 main，CI 会重新构建。</div>
+
+<p class="muted" style="margin-top:32px">
+Managed: <span class="mono">{esc(managed_url)}</span><br>
+生成时间：CI build · 配置模板：<code>profile.template.conf</code>
+</p>
+</body></html>
+"""
+    (DIST / "index.html").write_text(page, encoding="utf-8")
+
+    sums = "".join(
+        f"{hashlib.sha256((DIST / n).read_bytes()).hexdigest()}  {n}\n"
+        for n in ["surge.conf"] + [name for _, name, _ in MANIFEST] + ["index.html"]
+    )
+    (DIST / "SHA256SUMS").write_text(sums, encoding="utf-8")
+
     refs = set(re.findall(r"RULE-SET,(https?://[^,\s]+)", profile))
     for url in sorted(refs):
         if url.rstrip("/").split("/")[-1] not in built:

@@ -37,7 +37,16 @@ git push -u origin main
 Surge → 配置 → 导入配置 → 从 URL → 粘贴 `.../surge.conf`。
 首次安装后约 6 小时自动更新；立即更新在配置页点"更新"。
 
-## 6. 后续更新规则
+## 6. 节点（当前无）
+
+配置里没有订阅组，全部直连。若要走代理：
+
+- 手动节点：在 `profile.template.conf` 的 `[Proxy]` 增加一行 `名称 = protocol, host, port, params`，
+  再把 `🇨🇳 回国线路` / `🌍 国际线路` 改成 `select, 名称, DIRECT`（或加智能组），推 main 后生效。
+- 订阅：在 `[Proxy Group]` 增加 `📥 订阅 = select, DIRECT, policy-path=<地址>, hidden=true`，
+  并在目标组里 `include-other-group="📥 订阅"`。
+
+## 7. 后续更新规则
 
 编辑 `rules/` → 推 main → CI 重新编译发布。Surge 默认 24 小时后重下载规则；
 想更快：在模板对应 RULE-SET 行加 `update-interval=3600`，或手动更新配置。

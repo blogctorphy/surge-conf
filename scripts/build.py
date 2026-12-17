@@ -16,17 +16,17 @@ TEMPLATE = ROOT / "profile.template.conf"
 #   domains: 每行一个域名（可加前导 "." 表示含子域） -> 供 DOMAIN-SET 使用
 #   rules:   完整规则行 (TYPE,VALUE[,POLICY])        -> 供 RULE-SET 使用
 MANIFEST = [
-    ("remote/remote-reject-drop.conf",          "remote-reject-drop.list",         "rules"),
-    ("remote/remote-reject-domainset.list",      "remote-reject-domainset.list",   "domainset-plain"),
-    ("remote/remote-reject.conf",                "remote-reject.list",              "rules"),
-    ("remote/remote-reject-no-drop.conf",        "remote-reject-no-drop.list",      "rules"),
-    ("remote/remote-ai.conf",                    "remote-ai.list",                  "rules"),
-    ("remote/remote-stream.conf",                "remote-stream.list",              "rules"),
-    ("remote/remote-domestic.conf",              "remote-domestic.list",            "rules"),
-    ("remote/remote-ip-reject.conf",             "remote-ip-reject.list",           "rules"),
-    ("remote/remote-ip-stream.conf",             "remote-ip-stream.list",           "rules"),
-    ("remote/remote-ip-china.conf",              "remote-ip-china.list",            "rules"),
-    ("remote/remote-china-media.list",           "remote-china-media.list",         "rules"),
+    ("remote/reject-drop.conf",     "reject-drop.list",         "rules"),
+    ("remote/reject-domainset.list", "reject-domainset.list",   "domainset-plain"),
+    ("remote/reject.conf",           "reject.list",              "rules"),
+    ("remote/reject-no-drop.conf",   "reject-no-drop.list",      "rules"),
+    ("remote/ai.conf",               "ai.list",                  "rules"),
+    ("remote/stream.conf",           "stream.list",              "rules"),
+    ("remote/domestic.conf",         "domestic.list",            "rules"),
+    ("remote/ip-reject.conf",        "ip-reject.list",           "rules"),
+    ("remote/ip-stream.conf",        "ip-stream.list",           "rules"),
+    ("remote/ip-china.conf",         "ip-china.list",            "rules"),
+    ("remote/china-media.list",      "china-media.list",         "rules"),
 ]
 
 DOMAIN_RE = re.compile(

@@ -4,15 +4,15 @@
 使用前请遵循各自许可；这是数据镜像，不暗示作者与你有任何关系。
 
 ## Sukka's Ruleset (https://github.com/SukkaW/Surge, https://ruleset.skk.moe)
-- `remote-reject.conf` / `remote-reject-drop.conf` / `remote-reject-no-drop.conf`
-  / `remote-reject-domainset.list` / `remote-ai.conf` / `remote-stream.conf` /
-  `remote-domestic.conf` / `remote-ip-reject.conf` / `remote-ip-stream.conf`
-  许可：AGPL-3.0（`remote-ip-china.conf` 为 CC BY-SA 2.0）
+- `reject.conf` / `reject-drop.conf` / `reject-no-drop.conf`
+  / `reject-domainset.list` / `ai.conf` / `stream.conf` /
+  `domestic.conf` / `ip-reject.conf` / `ip-stream.conf`
+  许可：AGPL-3.0（`ip-china.conf` 为 CC BY-SA 2.0）
 - 数据源与生成时间见各文件顶部注释（含 `$content-hash-v1$`）。
 - 若你分发基于这些规则的衍生作品，需遵守 AGPL-3.0 / CC BY-SA 的条款。
 
 ## blackmatrix7 / ios_rule_script (https://github.com/blackmatrix7/ios_rule_script)
-- `remote-china-media.list`（ChinaMedia）
+- `china-media.list`（ChinaMedia）
   许可：原项目许可（请查看该仓库 LICENSE），数据来源见文件顶部注释。
 
 ## 本仓库自建

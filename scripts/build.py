@@ -16,22 +16,17 @@ TEMPLATE = ROOT / "profile.template.conf"
 #   domains: 每行一个域名（可加前导 "." 表示含子域） -> 供 DOMAIN-SET 使用
 #   rules:   完整规则行 (TYPE,VALUE[,POLICY])        -> 供 RULE-SET 使用
 MANIFEST = [
-    ("domains/ads.txt",              "ads.list",                  "domains"),
-    ("domains/tracking.txt",         "tracking.list",             "domains"),
-    ("domains/streaming.txt",        "streaming.list",            "domains"),
-    ("domains/ai.txt",               "ai.list",                   "domains"),
-    ("rules/china-media.conf",       "china-media.list",          "rules"),
-    ("remote/remote-reject-drop.conf",    "remote-reject-drop.list",    "rules"),
-    ("remote/remote-reject-domainset.list", "remote-reject-domainset.list", "domainset-plain"),
-    ("remote/remote-reject.conf",          "remote-reject.list",         "rules"),
-    ("remote/remote-reject-no-drop.conf",  "remote-reject-no-drop.list", "rules"),
-    ("remote/remote-ai.conf",              "remote-ai.list",             "rules"),
-    ("remote/remote-stream.conf",           "remote-stream.list",         "rules"),
-    ("remote/remote-domestic.conf",         "remote-domestic.list",       "rules"),
-    ("remote/remote-ip-reject.conf",        "remote-ip-reject.list",      "rules"),
-    ("remote/remote-ip-stream.conf",        "remote-ip-stream.list",      "rules"),
-    ("remote/remote-ip-china.conf",         "remote-ip-china.list",       "rules"),
-    ("remote/remote-china-media.list",      "remote-china-media.list",    "rules"),
+    ("remote/remote-reject-drop.conf",          "remote-reject-drop.list",         "rules"),
+    ("remote/remote-reject-domainset.list",      "remote-reject-domainset.list",   "domainset-plain"),
+    ("remote/remote-reject.conf",                "remote-reject.list",              "rules"),
+    ("remote/remote-reject-no-drop.conf",        "remote-reject-no-drop.list",      "rules"),
+    ("remote/remote-ai.conf",                    "remote-ai.list",                  "rules"),
+    ("remote/remote-stream.conf",                "remote-stream.list",              "rules"),
+    ("remote/remote-domestic.conf",              "remote-domestic.list",            "rules"),
+    ("remote/remote-ip-reject.conf",             "remote-ip-reject.list",           "rules"),
+    ("remote/remote-ip-stream.conf",             "remote-ip-stream.list",           "rules"),
+    ("remote/remote-ip-china.conf",              "remote-ip-china.list",            "rules"),
+    ("remote/remote-china-media.list",           "remote-china-media.list",         "rules"),
 ]
 
 DOMAIN_RE = re.compile(

@@ -9,9 +9,8 @@
 ## 目录
 
 ```
-rules/domains/*.txt        你的域名列表（一行一个域名，可加前导 "." 表示含子域）
-rules/rules/*.conf         完整规则（TYPE,VALUE[,POLICY]），可能含 IP/UA/进程等
 rules/remote/*             第三方规则集镜像（Sukka / blackmatrix7），见 NOTICE.md 与许可
+                          （这是本配置唯一的规则来源；构建只生成被配置引用的 11 個文件）
 profile.template.conf      配置模板（__RULES_BASE__ 占位符由构建替换）
 scripts/build.py           编译 rules -> dist/*.list，生成 dist/surge.conf + manifest.txt
 scripts/validate.py        校验生成的配置（区段、策略组引用、FINAL、规则集存在性）

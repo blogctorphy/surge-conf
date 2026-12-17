@@ -1,10 +1,5 @@
 # rules build manifest
 
-domains/ads.txt	ads.list	domains	808beb8c31694b5d
-domains/tracking.txt	tracking.list	domains	479e01f87a66ddad
-domains/streaming.txt	streaming.list	domains	97fec0b6c9307376
-domains/ai.txt	ai.list	domains	8279e83670e2cbbc
-rules/china-media.conf	china-media.list	rules	6b12d657e21ba60c
 remote/remote-reject-drop.conf	remote-reject-drop.list	rules	27cb672829f445f5
 remote/remote-reject-domainset.list	remote-reject-domainset.list	domainset-plain	5abe55322f3b29ba
 remote/remote-reject.conf	remote-reject.list	rules	5369d4012176b160

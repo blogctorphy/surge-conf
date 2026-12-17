@@ -1,4 +1,0 @@
-# 追踪 / 统计（域名列表）
-google-analytics.com
-googletagmanager.com
-cloudflareinsights.com
